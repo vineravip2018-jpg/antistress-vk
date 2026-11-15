@@ -27,6 +27,13 @@ button:active{transform:scale(.97)}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .main{background:var(--gold);color:var(--goldtext);box-shadow:none}
 
+.app{position:relative}
+.snd{position:absolute;top:10px;right:10px;z-index:5;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
+  display:grid;place-items:center;color:var(--lilac);background:rgba(25,19,41,.55)}
+.snd[aria-pressed="true"]{color:var(--dim)}
+.age{align-self:flex-start;font:600 13px/1 "Golos Text",sans-serif;color:var(--lilac);padding:6px 9px;border-radius:8px;
+  box-shadow:inset 0 0 0 1px rgba(185,173,219,.4)}
+#game .top{padding-right:52px}
 /* старт */
 #start{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 20px 40px;gap:20px}
 .msgcard{background:rgba(255,255,255,.06);border-radius:18px;padding:16px;box-shadow:inset 0 0 0 1px rgba(185,173,219,.18)}
@@ -135,9 +142,13 @@ svg *{transform-box:view-box}
 </head>
 <body>
 <div class="app">
+<button id="snd" class="snd" type="button" aria-label="Выключить звук" aria-pressed="false">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="sndOn" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="sndOff" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"/></svg>
+</button>
 
 <!-- старт -->
 <section id="start">
+  <div class="age">16+</div>
   <div class="msgcard">
     <div class="who">Он</div>
     <div class="seen">был в сети 2 минуты назад</div>
@@ -318,8 +329,18 @@ let rage=100,busy=false,count={},ci={},pokeI=0,talkI=0;
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* звук */
-let ac=null;
-function A(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}return ac}
+let ac=null,muted=false,hiddenView=false;
+try{muted=localStorage.getItem("as_muted")==="1"}catch(e){}
+function setMuted(m){muted=m;try{localStorage.setItem("as_muted",m?"1":"0")}catch(e){}
+  const b=$("snd");b.setAttribute("aria-pressed",m?"true":"false");b.setAttribute("aria-label",m?"Включить звук":"Выключить звук");
+  $("sndOn").style.display=m?"none":"";$("sndOff").style.display=m?"":"none";
+  if(ac){try{m?ac.suspend():ac.resume()}catch(e){}}}
+function pauseSound(){hiddenView=true;if(ac){try{ac.suspend()}catch(e){}}}
+function resumeSound(){hiddenView=false;if(ac&&!muted){try{ac.resume()}catch(e){}}}
+document.addEventListener("visibilitychange",()=>document.hidden?pauseSound():resumeSound());
+if(bridge&&bridge.subscribe){bridge.subscribe(e=>{const t=e&&e.detail&&e.detail.type;
+  if(t==="VKWebAppViewHide")pauseSound();if(t==="VKWebAppViewRestore")resumeSound()})}
+function A(){if(muted||hiddenView)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}return ac}
 function tone(type,f1,f2,dur,vol,delay=0){const a=A();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
   o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
@@ -373,6 +394,7 @@ function finish(){
 function reset(){rage=100;count={};ci={};setRage(100);$("cap").textContent="Выберите, с чего начать";$("toast").textContent="";
   $("end").classList.add("hidden");$("game").classList.remove("hidden")}
 
+$("snd").onclick=()=>setMuted(!muted);setMuted(muted);
 $("go").onclick=()=>{A();$("start").classList.add("hidden");$("game").classList.remove("hidden")};
 $("again").onclick=reset;
 function toast(t){$("toast").textContent=t}
