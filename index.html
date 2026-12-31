@@ -156,7 +156,7 @@ svg *{transform-box:view-box}
     <div class="read">Прочитано в 21:14</div>
   </div>
   <h1>Антистресс:<span>он опять не ответил</span></h1>
-  <p class="lead">Прочитал три часа назад и молчит. Сковородка, подушка и его носки уже ждут. Без травм – только звёздочки.</p>
+  <p class="lead">Прочитал три часа назад и молчит. Сковородка, подушка и его носки уже ждут. Без травм – только звёздочки. А в конце – что у него в голове: Ирина Владимировна ответит на ваш вопрос, первый вопрос бесплатно.</p>
   <button class="main" id="go">Начать</button>
 </section>
 
@@ -291,6 +291,7 @@ svg *{transform-box:view-box}
     <small>Ирина Владимировна – ИИ-астролог. Ответит на вопрос о нём, первый вопрос бесплатно.</small></p>
   <div class="btns">
     <button class="main" id="askIrina">Спросить Ирину про него</button>
+    <button id="askOther">Спросить в MAX</button>
     <button id="join">Подписаться на группу Ирины</button>
     <button id="story">Выложить результат в историю</button>
     <button id="again">Ещё раз выпустить пар</button>
@@ -303,7 +304,12 @@ svg *{transform-box:view-box}
 <script src="https://unpkg.com/@vkontakte/vk-bridge@2.14.1/dist/browser.min.js"></script>
 <script>
 const GROUP_ID=242425758;
-const IRINA_URL="https://vk.me/irina_horar?ref=vk_igra2";
+const VK_URL="https://vk.me/irina_horar?ref=vk_igra2";
+const MAX_URL="https://max.ru/se14884156_bot?start=igra_max";
+const TG_URL="https://t.me/moy_horar_bot?start=igra_tg";
+const FROM_HASH=(location.hash||"").toLowerCase();
+const IRINA_URL=FROM_HASH.indexOf("bot_max")>=0?MAX_URL:(FROM_HASH.indexOf("bot_tg")>=0?TG_URL:VK_URL);
+const OTHER_URL=IRINA_URL===MAX_URL?TG_URL:MAX_URL;
 const GROUP_URL="https://vk.com/irina_horar";
 const APP_URL="https://vk.com/app54891868";
 const bridge=window.vkBridge||null;
@@ -398,7 +404,10 @@ $("snd").onclick=()=>setMuted(!muted);setMuted(muted);
 $("go").onclick=()=>{A();$("start").classList.add("hidden");$("game").classList.remove("hidden")};
 $("again").onclick=reset;
 function toast(t){$("toast").textContent=t}
-$("askIrina").onclick=()=>window.open(IRINA_URL,"_blank");
+function openBot(u){if(bridge){try{bridge.send("VKWebAppOpenURL",{url:u});return}catch(e){}}window.open(u,"_blank")}
+$("askIrina").onclick=()=>openBot(IRINA_URL);
+$("askOther").onclick=()=>openBot(OTHER_URL);
+$("askOther").textContent=IRINA_URL===MAX_URL?"Спросить в Telegram":"Спросить в MAX";
 $("join").onclick=async()=>{
   if(bridge){try{const r=await bridge.send("VKWebAppJoinGroup",{group_id:GROUP_ID});if(r&&r.result){toast("Вы подписались на группу Ирины");return}}catch(e){toast("Подписка не оформлена. Можно нажать ещё раз");return}}
   window.open(GROUP_URL,"_blank");
@@ -419,6 +428,7 @@ async function storyImage(){
   x.textAlign="left";x.fillStyle="#b9addb";x.fillText("Он ответил",150,y);x.textAlign="right";x.fillStyle="#e86a5a";x.fillText("0 раз",W-150,y);
   x.textAlign="center";x.fillStyle="#f5ecdc";x.font='600 64px "Golos Text"';x.fillText("А тебе полегчает?",W/2,H-400);
   x.fillStyle="#b9addb";x.font='500 44px "Golos Text"';x.fillText("Сыграй во ВКонтакте",W/2,H-320);
+  x.fillStyle="#f5ecdc";x.font='500 40px "Golos Text"';x.fillText("Спроси у Ирины, что у него в голове",W/2,H-250);
   x.fillStyle="#e3c27a";x.font='500 40px "Golos Text"';x.fillText("Ирина Владимировна – ИИ-астролог",W/2,H-190);
   return c.toDataURL("image/jpeg",0.9);
 }
